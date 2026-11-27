@@ -110,8 +110,9 @@ class Book:
 class BookShop:
 
     def __init__(self, name):
-        self._name = name
+        self._name = ""
         self._books = []
+        self.name = name
 
     def __del__(self):
         print(f"Книгарню '{self._name}' закрито.")
@@ -141,30 +142,38 @@ class BookShop:
             if (item.title.lower() == book.title.lower()
                     and item.author.lower() == book.author.lower()):
                 item.quantity += book.quantity
-                print(f"Книга '{book.title}' вже є: кількість збільшено.")
+                item.price = book.price
+                print(
+                    f"Книга '{book.title}' вже є: кількість і ціну оновлено."
+                )
                 return
         self._books.append(book)
         print(f"Книгу '{book.title}' додано до магазину.")
 
-    def remove_book(self, title):
+    def remove_book(self, title, author):
         for item in self._books:
-            if item.title.lower() == title.strip().lower():
+            if (item.title.lower() == title.strip().lower()
+                    and item.author.lower() == author.strip().lower()):
                 self._books.remove(item)
-                print(f"Книгу '{item.title}' видалено з магазину.")
+                print(
+                    f"Книгу '{item.title}' автора {item.author} "
+                    "видалено з магазину."
+                )
                 return True
-        print(f"Книгу '{title}' не знайдено.")
+        print(f"Книгу '{title}' автора {author} не знайдено.")
         return False
 
-    def find_book(self, title):
+    def find_book(self, title, author):
         for item in self._books:
-            if item.title.lower() == title.strip().lower():
+            if (item.title.lower() == title.strip().lower()
+                    and item.author.lower() == author.strip().lower()):
                 return item
         return None
 
-    def buy_book(self, title, amount=1):
-        book = self.find_book(title)
+    def buy_book(self, title, author, amount=1):
+        book = self.find_book(title, author)
         if book is None:
-            print(f"Книгу '{title}' не знайдено.")
+            print(f"Книгу '{title}' автора {author} не знайдено.")
             return None
         try:
             total = book.sell(amount)
@@ -218,7 +227,10 @@ def read_number(prompt, number_type=float, minimum=0):
         try:
             value = number_type(input(prompt).strip().replace(",", "."))
         except ValueError:
-            print("Помилка: введіть число.")
+            if number_type is int:
+                print("Помилка: введіть ціле число.")
+            else:
+                print("Помилка: введіть число.")
             continue
         if value < minimum:
             print(f"Помилка: значення має бути не менше {minimum}.")
@@ -254,11 +266,14 @@ def menu(shop):
         elif choice == "2":
             shop.add_book(input_book())
         elif choice == "3":
-            shop.remove_book(read_text("Назва книги для видалення: "))
+            title = read_text("Назва книги для видалення: ")
+            author = read_text("Автор книги: ")
+            shop.remove_book(title, author)
         elif choice == "4":
             title = read_text("Назва книги: ")
+            author = read_text("Автор книги: ")
             amount = read_number("Скільки примірників: ", int, 1)
-            shop.buy_book(title, amount)
+            shop.buy_book(title, author, amount)
         elif choice == "5":
             shop.show_top_by_price(read_number("Розмір топу: ", int, 1))
         elif choice == "6":
@@ -284,23 +299,23 @@ def demo(shop):
     shop.show_books()
 
     print("\nКупівля книжок:")
-    shop.buy_book("Лісова пісня", 3)
-    shop.buy_book("Тигролови", 2)
-    shop.buy_book("Тигролови", 10)
-    shop.buy_book("Невідома книга")
+    shop.buy_book("Лісова пісня", "Леся Українка", 3)
+    shop.buy_book("Тигролови", "Іван Багряний", 2)
+    shop.buy_book("Тигролови", "Іван Багряний", 10)
+    shop.buy_book("Невідома книга", "Невідомий автор")
 
     shop.show_top_by_price()
     shop.show_top_by_sales()
 
     print("\nВидалення книжок:")
-    shop.remove_book("Intermezzo")
-    shop.remove_book("Невідома книга")
+    shop.remove_book("Intermezzo", "Михайло Коцюбинський")
+    shop.remove_book("Невідома книга", "Невідомий автор")
 
     shop.show_books()
     print(f"\nКількість назв у магазині: {len(shop)}")
 
     print("\nДемонстрація функцій доступу:")
-    book = shop.find_book("Кобзар")
+    book = shop.find_book("Кобзар", "Тарас Шевченко")
     book.price = 275
     print(f"Нова ціна '{book.title}': {book.price:.2f} грн")
     book.show_info()
